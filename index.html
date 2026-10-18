@@ -96,6 +96,12 @@ input,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px soli
 textarea{min-height:76px;resize:vertical}
 .empty{text-align:center;color:var(--muted);padding:28px 0}
 .confirm{color:var(--due);font-size:14px}
+.card.editing{border-color:var(--accent)}
+.editbar{display:flex;align-items:center;gap:8px;background:var(--accent-soft);border-radius:10px;padding:8px 8px 8px 12px}
+.editbar .meta{flex:1;min-width:0}
+.actions.sub{justify-content:flex-end}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tab.more{color:var(--muted);border-style:dashed}
 @media (max-width:400px){.row2{grid-template-columns:1fr}.amt-in{width:80px}}
 </style>
 </head>
@@ -103,13 +109,17 @@ textarea{min-height:76px;resize:vertical}
 <div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
 <script>
 (function(){
-  var events=[], sel=null, mode='', pins={}, lockOpen=false, pinOpen=false, delP=null, delEv=false, timer=null, toastT=null, loaded=false, saving=false;
+  var order={}, events=[], sel=null, mode='', pins={}, lockOpen=false, pinOpen=false, delP=null, delEv=false, timer=null, toastT=null, loaded=false, saving=false;
   var app=document.getElementById('app');
   var won=function(n){return (Number(n)||0).toLocaleString('ko-KR')+'원'};
   var num=function(v){return Number(String(v==null?'':v).replace(/[^\d]/g,''))||0};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   var md=function(d){if(!d)return'';var p=d.split('-');return (+p[1])+'/'+(+p[2])};
   var split=function(t,n){return n?Math.ceil(t/n/100)*100:0};
+  // 제목 앞 날짜: 저장·표시할 때 "10/10 1차 술집"처럼 모임 날짜를 붙임 (이미 붙어 있으면 한 번만)
+  var stripD=function(t){return String(t==null?'':t).replace(/^\s*\d{1,2}\/\d{1,2}(일)?\s*/,'').trim()};
+  var withD=function(t,d){t=stripD(t);return d?(md(d)+' '+t).trim():t};
+  var disp=function(e){return withD(e.title,e.date)};
   var sorted=function(){return events.map(function(e,i){return{e:e,i:i}}).sort(function(a,b){return (b.e.date||'').localeCompare(a.e.date||'')||b.i-a.i}).map(function(x){return x.e})};
   var cur=function(){return events.filter(function(e){return e.id===sel})[0]};
   function stats(e){var s={paid:0,got:0,sum:0,n:e.people.length};e.people.forEach(function(p){s.sum+=p.a;if(p.p){s.paid++;s.got+=p.a}});s.done=s.n>0&&s.paid===s.n;return s}
@@ -121,12 +131,20 @@ textarea{min-height:76px;resize:vertical}
   function saveLocal(){try{localStorage.setItem('jeongsan_cache',JSON.stringify(events))}catch(_){}}
   function errMsg(e){return (e&&e.message?e.message:String(e)).replace(/^Exception:\s*/,'').replace(/^Error:\s*/,'')}
 
+  // 탭 순서: 진행 중 → 완료(최근) → 모임 날짜가 2주 지난 완료 정산은 '지난 정산'으로 묶음
+  // (방금 완료된 정산은 사라지지 않고 그대로 보임. 실수로 눌러도 바로 찾을 수 있음)
+  var OLD_DAYS=14, showOld=false;
+  function isOld(x){if(!x.date)return false;var d=new Date(x.date+'T00:00:00');return (Date.now()-d.getTime())/864e5>OLD_DAYS}
+  function groups(){var g={act:[],done:[],old:[]};sorted().forEach(function(x){var s=stats(x);if(!s.done)g.act.push(x);else if(isOld(x)&&x.id!==sel)g.old.push(x);else g.done.push(x)});return g}
+  function tabBtn(x){var s=stats(x);return '<button class="tab'+(s.done?' done':'')+(x.id===sel?' on':'')+'" data-tab="'+x.id+'">'+(s.done?'✓ ':'')+esc(disp(x))+'<small>'+(s.done?'완료':s.paid+'/'+s.n)+'</small></button>'}
   function render(){
-    if(!cur()){var f=sorted()[0];sel=f?f.id:null}
+    if(!cur()){var g0=groups(),f=g0.act[0]||sorted()[0];sel=f?f.id:null}
     var e=cur();
     var h='<div class="head"><h1>모임 정산판</h1><div class="actions"><button class="small ghost" data-a="reload">새로고침</button>'+(mode!=='new'?'<button class="primary small" data-a="new">+ 새 정산</button>':'')+'</div></div>';
     h+='<div class="toast" id="toast" role="status"></div>';
-    if(events.length>1)h+='<div class="tabs">'+sorted().map(function(x){var s=stats(x);return '<button class="tab'+(s.done?' done':'')+(x.id===sel?' on':'')+'" data-tab="'+x.id+'">'+(s.done?'✓ ':'')+esc(x.title)+'<small>'+(s.done?'완료':s.paid+'/'+s.n)+'</small></button>'}).join('')+'</div>';
+    if(events.length>1){var g=groups();
+      h+='<div class="tabs">'+g.act.concat(g.done).map(tabBtn).join('')+
+        (g.old.length?(showOld?g.old.map(tabBtn).join('')+'<button class="tab more" data-a="hideold">접기 ◂</button>':'<button class="tab more" data-a="showold">지난 정산 '+g.old.length+'개 ▸</button>'):'')+'</div>'}
     if(mode==='new'||mode==='edit')h+=form(mode==='edit'?e:null);
     if(!loaded)h+='<div class="empty">불러오는 중…</div>';
     else if(!e&&mode!=='new')h+='<div class="empty">아직 등록된 정산이 없어요.<br>‘+ 새 정산’으로 시작하세요.</div>';
@@ -136,30 +154,50 @@ textarea{min-height:76px;resize:vertical}
   }
   function detail(e){
     var s=stats(e), total=e.total||s.sum, pct=total?Math.min(100,s.got/total*100):0, can=!!pins[e.id];
-    var h='<section class="card'+(s.done?' done':'')+'"><div><h2 class="title">'+esc(e.title)+'</h2>'+
-      '<div class="meta'+(s.done?' done':'')+'">'+[e.date?md(e.date)+' 모임':'',s.done?'✓ 정산 완료':(e.due?'입금 마감 '+md(e.due):'')].filter(Boolean).join(' · ')+'</div>'+
-      (e.host?'<span class="host">주최 '+esc(e.host)+'</span>':'')+'</div>'+
-      '<div class="sum"><div><div class="meta">모인 금액</div><b>'+won(s.got)+'</b></div><div class="of">총 '+won(total)+'</div></div>'+
+    var h='<section class="card'+(s.done?' done':'')+(can?' editing':'')+'">';
+    if(can){
+      // 비밀번호를 넣으면 이 카드가 그대로 수정 화면이 됨 (고치면 자동 저장)
+      h+='<div class="editbar"><span class="unlocked">🔓 벙장 모드</span><span class="meta">고치면 바로 저장돼요</span><button class="small" data-a="lock">잠그기</button></div>'+
+        '<label><span>모임 이름 <span class="opt-tag">(앞에 날짜가 자동으로 붙어요)</span></span><input data-f="title" maxlength="60" value="'+esc(stripD(e.title))+'"></label>'+
+        '<label><span>주최자</span><input data-f="host" maxlength="30" value="'+esc(e.host||'')+'"></label>'+
+        '<div class="row2"><label><span>모임 날짜</span><input data-f="date" type="date" value="'+esc(e.date||'')+'"></label><label><span>입금 마감 <span class="opt-tag">(선택)</span></span><input data-f="due" type="date" value="'+esc(e.due||'')+'"></label></div>'+
+        '<label><span>총 금액 (원)</span><input data-f="total" inputmode="numeric" value="'+(e.total?e.total.toLocaleString('ko-KR'):'')+'" placeholder="예: 62,000"></label>'+
+        '<label><span>입금 계좌</span><input data-f="account" maxlength="80" value="'+esc(e.account||'')+'" placeholder="은행 계좌번호 예금주"></label>'+
+        '<label><span>메모 <span class="opt-tag">(선택)</span></span><input data-f="memo" maxlength="200" value="'+esc(e.memo||'')+'" placeholder="예: 2차 비용은 별도"></label>';
+    }else{
+      h+='<div><h2 class="title">'+esc(disp(e))+'</h2>'+
+        '<div class="meta'+(s.done?' done':'')+'">'+[s.done?'✓ 정산 완료':(e.due?'입금 마감 '+md(e.due):'')].filter(Boolean).join(' · ')+'</div>'+
+        (e.host?'<span class="host">주최 '+esc(e.host)+'</span>':'')+'</div>';
+    }
+    h+='<div class="sum"><div><div class="meta">모인 금액</div><b>'+won(s.got)+'</b></div><div class="of">총 '+won(total)+'</div></div>'+
       '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
       '<div class="counts"><span class="ok">입금 '+s.paid+'명</span><span class="no">미입금 '+(s.n-s.paid)+'명</span></div>';
-    if(e.account)h+='<div class="acct"><span>'+esc(e.account)+'</span><button class="small" data-a="acct">복사</button></div>';
-    if(e.memo)h+='<p class="note">'+esc(e.memo)+'</p>';
+    if(!can&&e.account)h+='<div class="acct"><span>'+esc(e.account)+'</span><button class="small" data-a="acct">복사</button></div>';
+    if(!can&&e.memo)h+='<p class="note">'+esc(e.memo)+'</p>';
     if(can){
-      h+='<div class="actions"><span class="unlocked">🔓 벙장 모드</span><button class="small" data-a="edit">정보 수정</button>'+
-        (delEv?'<span class="confirm">삭제할까요?</span><button class="small danger" data-a="delok">삭제</button><button class="small ghost" data-a="delno">취소</button>':'<button class="small ghost" data-a="del">정산 삭제</button>')+
-        '<button class="small ghost" data-a="pinopen">비밀번호 변경</button><button class="small ghost" data-a="lock">잠그기</button></div>'+
+      h+='<div class="actions sub">'+
+        (delEv?'<span class="confirm">정산을 지울까요? 되살릴 수 없어요.</span><button class="small danger" data-a="delok">삭제</button><button class="small ghost" data-a="delno">취소</button>':'<button class="small ghost" data-a="pinopen">비밀번호 변경</button><button class="small ghost" data-a="del">정산 삭제</button>')+'</div>'+
         (pinOpen?'<div class="lockbox"><input id="newpin" type="password" inputmode="numeric" maxlength="4" placeholder="새 4자리" aria-label="새 비밀번호"><button class="small primary" data-a="pinsave">변경</button><button class="small ghost" data-a="pinclose">취소</button><p class="pin-err" id="newpin-err" role="alert"></p></div>':'');
     }else if(lockOpen){
       h+='<div class="lockbox"><input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" aria-label="벙장 비밀번호"><button class="small primary" data-a="unlock">확인</button><button class="small ghost" data-a="lockclose">취소</button><p class="pin-err" id="pin-err" role="alert"></p></div>';
     }else{
       h+='<div class="actions"><button class="small" data-a="lockopen">🔒 벙장 메뉴 (입금 체크)</button></div>';
     }
-    h+='</section><section class="card"><h3 class="sec">참석자별 금액'+(can?' · 버튼을 누르면 입금 체크':'')+'</h3>';
-    if(can){var per=split(e.total,s.n),off=e.total&&s.sum!==e.total;
-      if(!e.total)h+='<div class="splitbox"><p>총액을 넣으면 인원수대로 자동으로 나눠드려요.</p><button class="small primary" data-a="edit">총액 입력하기</button></div>';
-      else h+='<div class="splitbox'+(off?' warn':'')+'"><p>'+(off?'사람별 합계 '+won(s.sum)+'이 총액 '+won(e.total)+'과 달라요.':'총 '+won(e.total)+' ÷ '+s.n+'명')+'</p><button class="small primary" data-a="even">1인당 '+won(per)+'으로 똑같이 나누기</button></div>'}
+    h+='</section><section class="card"><div class="sechead"><h3 class="sec">참석자별 금액'+(can?' · 버튼을 누르면 입금 체크':'')+'</h3>'+
+      (can&&s.n?'<button class="small" data-a="copy">📋 '+(s.done?'완료 안내':'미입금자 알림')+' 문구 복사</button>':'')+'</div>';
+    if(can){var per=split(e.total,s.n),even=s.n&&e.people.every(function(p){return p.a===per});
+      // 100원 단위 올림 때문에 생기는 차이(총액보다 0~인원×100원 많음)는 정상이라 경고하지 않음
+      var off=e.total&&!(s.sum>=e.total&&s.sum-e.total<s.n*100);
+      if(!e.total)h+='<div class="splitbox"><p>총액을 넣으면 인원수대로 자동으로 나눠드려요.</p><button class="small primary" data-a="focustotal">총액 입력하기</button></div>';
+      else if(off)h+='<div class="splitbox warn"><p>사람별 합계 '+won(s.sum)+'이 총액 '+won(e.total)+'과 달라요.</p><button class="small primary" data-a="even">1인당 '+won(per)+'으로 똑같이 나누기</button></div>';
+      else if(!even)h+='<div class="splitbox"><p>사람마다 금액이 달라요. (합계 '+won(s.sum)+')</p><button class="small" data-a="even">1인당 '+won(per)+'으로 똑같이 나누기</button></div>';
+      else h+='<p class="note">총 '+won(e.total)+' ÷ '+s.n+'명 = 1인당 '+won(per)+(s.sum>e.total?' (100원 단위로 올려서 '+won(s.sum-e.total)+' 더 모여요)':'')+'</p>';
+    }
+    // 벙장 모드: 미입금자를 위로. 단, 체크할 때마다 줄이 움직이지 않게 처음 순서를 고정해 둠
+    var idx=e.people.map(function(_,i){return i});
+    if(can){var o=order[e.id];if(!o||o.length!==s.n){o=idx.slice().sort(function(a,b){return (e.people[a].p?1:0)-(e.people[b].p?1:0)||a-b});order[e.id]=o}idx=o}
     h+='<div class="list">';
-    e.people.forEach(function(p,i){
+    idx.forEach(function(i){var p=e.people[i];
       h+='<div class="row">'+(can?'<input class="who-in" data-name="'+i+'" maxlength="30" value="'+esc(p.n)+'" aria-label="참석자 이름">':'<span class="who">'+esc(p.n)+'</span>');
       if(can){
         h+='<input class="amt-in" data-amt="'+i+'" inputmode="numeric" value="'+p.a.toLocaleString('ko-KR')+'" aria-label="'+esc(p.n)+' 금액">'+
@@ -178,7 +216,7 @@ textarea{min-height:76px;resize:vertical}
   }
   function notice(e){
     var un=e.people.filter(function(p){return!p.p});
-    var t='[정산] '+e.title+(e.date?' ('+md(e.date)+')':'');
+    var t='[정산] '+disp(e);
     if(e.host)t+='\n주최: '+e.host;
     if(e.account)t+='\n계좌: '+e.account;
     if(e.due)t+='\n마감: '+md(e.due)+'까지';
@@ -192,10 +230,11 @@ textarea{min-height:76px;resize:vertical}
   function form(e){
     var v=function(k){return e?esc(e[k]||''):''};
     return '<form class="card" id="f"><h2 class="title">'+(e?'정보 수정':'새 정산')+'</h2>'+
-      '<p class="note"><span class="req">*</span> 표시만 꼭 입력하면 돼요. 나머지는 비워두고 나중에 ‘정보 수정’에서 채워도 돼요.</p>'+
-      '<label><span>모임 이름 <span class="req">*</span></span><input id="f-title" required maxlength="60" value="'+v('title')+'" placeholder="예: 10/18 한강 피크닉"></label>'+
+      '<p class="note"><span class="req">*</span> 표시만 꼭 입력하면 돼요. 나머지는 비워두고 나중에 벙장 모드에서 채워도 돼요.</p>'+
+      '<label><span>모임 이름 <span class="req">*</span> <span class="opt-tag">(날짜는 자동으로 앞에 붙어요)</span></span><input id="f-title" required maxlength="60" value="" placeholder="예: 1차 술집"></label>'+
       '<label><span>주최자 <span class="req">*</span></span><input id="f-host" required maxlength="30" value="'+v('host')+'" placeholder="벙 연 사람 (입금받는 사람)"></label>'+
       '<div class="row2"><label><span>모임 날짜 <span class="req">*</span></span><input id="f-date" type="date" required value="'+v('date')+'"></label><label><span>입금 마감 <span class="opt-tag">(선택)</span></span><input id="f-due" type="date" value="'+v('due')+'"></label></div>'+
+      '<p class="note" id="f-prev"></p>'+
       '<label><span>총 금액 (원) <span class="opt-tag">(선택 · 모임 끝나고 입력해도 돼요)</span></span><input id="f-total" inputmode="numeric" value="'+(e&&e.total?e.total.toLocaleString('ko-KR'):'')+'" placeholder="예: 62,000"></label>'+
       (e?'':'<label><span>참석자 <span class="req">*</span> <span class="opt-tag">(쉼표나 줄바꿈으로 구분)</span></span><textarea id="f-people" required placeholder="예: 구미, 준호, 서연"></textarea></label>'+
       '<div class="ocr"><div class="actions"><button type="button" class="small primary" data-a="ocr">📷 당근 참석자 캡처로 불러오기</button><input type="file" id="ocr-file" accept="image/*" multiple hidden></div><p class="note">참석자 목록 화면을 캡처해서 올리면 이름을 읽어와요. 여러 장도 한 번에 올릴 수 있어요.</p><div id="ocr-out"></div></div><p class="note" id="f-calc">총액을 넣으면 1인당 금액이 자동으로 나뉘고, 만든 뒤 사람별로 고칠 수 있어요. 금액을 모르면 비워두세요.</p>')+
@@ -253,6 +292,11 @@ textarea{min-height:76px;resize:vertical}
     if(saving||inflight||pendingE){if(msg)toast('저장 중이라 잠시 후 다시 눌러 주세요');return Promise.resolve()}
     return run('listEvents').then(function(list){events=list;loaded=true;saveLocal();render();if(msg)toast(msg)},function(err){loaded=true;render();toast('불러오지 못했어요: '+errMsg(err),true)});
   }
+  // 입력칸을 고치는 중에는 화면을 다시 그리지 않음 (키보드가 닫히거나 다음 칸 터치가 사라지는 문제 방지)
+  var pendingRender=false,rT=null;
+  function typing(){var a=document.activeElement;return !!(a&&app.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='file')}
+  function later(){pendingRender=true;clearTimeout(rT);rT=setTimeout(function(){if(pendingRender&&!typing()){pendingRender=false;render()}},300)}
+  app.addEventListener('focusout',function(){if(pendingRender)later()});
   var seq=0,inflight=false,pendingE=null;
   function save(e){
     seq++;pendingE=e;saving=true;clearTimeout(timer);toast('저장 중…');
@@ -264,19 +308,33 @@ textarea{min-height:76px;resize:vertical}
     var data={title:e.title,host:e.host,date:e.date,due:e.due,account:e.account,memo:e.memo,total:e.total,people:e.people};
     run('updateEvent',e.id,pins[e.id],data).then(function(list){
       inflight=false;
-      if(mySeq===seq&&!pendingE){saving=false;events=list;render();toast('저장했어요')}else flush();
+      if(mySeq===seq&&!pendingE){saving=false;events=list;if(typing())later();else render();toast('저장했어요')}else flush();
     },function(err){inflight=false;saving=false;pendingE=null;toast('저장 실패: '+errMsg(err),true);load()});
   }
   app.addEventListener('input',function(ev){
     var id=ev.target.id;
+    if(id==='f-title'||id==='f-date'){var tt=(document.getElementById('f-title')||{}).value||'',dd=(document.getElementById('f-date')||{}).value||'',pv=document.getElementById('f-prev');if(pv)pv.textContent=stripD(tt)?'목록에는 ‘'+withD(tt,dd)+'’(으)로 보여요':''}
     if(id==='f-total'||id==='f-people'){var t=num((document.getElementById('f-total')||{}).value),n=names().length,o=document.getElementById('f-calc');if(o&&t&&n)o.textContent=n+'명 · 1인당 '+won(split(t,n))+' (100원 단위 올림, 만든 뒤 사람별로 수정 가능)'}
   });
   app.addEventListener('keydown',function(ev){if(ev.target.id==='pin'&&ev.key==='Enter')unlock()});
   app.addEventListener('change',function(ev){
     var t=ev.target,e=cur();
     if(t.id==='ocr-file'){runOcr([].slice.call(t.files||[]));t.value='';return}
-    if(t.dataset.amt!=null&&e&&pins[e.id]){e.people[+t.dataset.amt].a=num(t.value);render();save(e)}
-    if(t.dataset.name!=null&&e&&pins[e.id]){var nv=t.value.trim();if(!nv){t.value=e.people[+t.dataset.name].n;toast('이름은 비워둘 수 없어요',true);return}e.people[+t.dataset.name].n=nv;render();save(e)}
+    if(t.dataset.amt!=null&&e&&pins[e.id]){e.people[+t.dataset.amt].a=num(t.value);later();save(e)}
+    if(t.dataset.name!=null&&e&&pins[e.id]){var nv=t.value.trim();if(!nv){t.value=e.people[+t.dataset.name].n;toast('이름은 비워둘 수 없어요',true);return}e.people[+t.dataset.name].n=nv;later();save(e)}
+    if(t.dataset.f!=null&&e&&pins[e.id]){
+      var k=t.dataset.f,v=t.value.trim();
+      if(k==='title'){if(!stripD(v)){t.value=stripD(e.title);toast('모임 이름은 비워둘 수 없어요',true);return}e.title=withD(v,e.date)}
+      else if(k==='host'){if(!v){t.value=e.host||'';toast('주최자는 비워둘 수 없어요',true);return}e.host=v}
+      else if(k==='date'){if(!v){t.value=e.date||'';toast('모임 날짜는 비워둘 수 없어요',true);return}e.date=v;e.title=withD(e.title,v)}
+      else if(k==='total'){
+        // 총액이 바뀌면: 금액이 비어 있거나 예전 총액을 똑같이 나눈 상태였을 때만 새로 나눔 (사람별로 고친 금액은 지킴)
+        var nt=num(v),n=e.people.length,even=e.people.every(function(p){return!p.a})||(e.total&&e.people.every(function(p){return p.a===split(e.total,n)}));
+        e.total=nt;if(nt&&even)e.people.forEach(function(p){p.a=split(nt,n)});t.value=nt?nt.toLocaleString('ko-KR'):'';
+      }
+      else e[k]=v;
+      later();save(e);
+    }
   });
   app.addEventListener('submit',function(ev){
     ev.preventDefault();
@@ -291,9 +349,9 @@ textarea{min-height:76px;resize:vertical}
     if(!g('f-host')||!g('f-date')){toast('주최자와 모임 날짜를 입력해 주세요.',true);return}
     if(!/^\d{4}$/.test(pin)){toast('비밀번호는 숫자 4자리로 정해 주세요.',true);return}
     var per=split(total,ns.length);
-    var data={title:g('f-title'),host:g('f-host'),date:g('f-date'),due:g('f-due'),total:total,account:g('f-acct'),memo:g('f-memo'),people:ns.map(function(n){return{n:n,a:per,p:false}})};
+    var data={title:withD(g('f-title'),g('f-date')),host:g('f-host'),date:g('f-date'),due:g('f-due'),total:total,account:g('f-acct'),memo:g('f-memo'),people:ns.map(function(n){return{n:n,a:per,p:false}})};
     btn.disabled=true;btn.textContent='만드는 중…';
-    run('createEvent',data,pin).then(function(r){events=r.events;sel=r.id;pins[r.id]=pin;mode='';render();toast('정산을 만들었어요. 비밀번호를 꼭 기억해 두세요.')},
+    run('createEvent',data,pin).then(function(r){events=r.events;sel=r.id;pins[r.id]=pin;savePins();mode='';render();toast('정산을 만들었어요. 비밀번호를 꼭 기억해 두세요.')},
       function(err){btn.disabled=false;btn.textContent='만들기';toast(errMsg(err),true)});
   });
   function pinErr(inp,box,msg){var el=document.getElementById(inp),b=document.getElementById(box);if(b)b.textContent=msg;if(el){el.classList.add('bad');el.value='';el.focus()}}
@@ -301,12 +359,12 @@ textarea{min-height:76px;resize:vertical}
     var e=cur(),el=document.getElementById('pin'),pin=el?el.value.trim():'';
     if(!/^\d{4,8}$/.test(pin)){pinErr('pin','pin-err','숫자 비밀번호를 입력해 주세요.');return}
     var pe=document.getElementById('pin-err');if(pe)pe.textContent='확인 중…';
-    run('verifyPin',e.id,pin).then(function(){pins[e.id]=pin;lockOpen=false;render();toast('벙장 모드가 열렸어요')},function(err){pinErr('pin','pin-err','❌ '+errMsg(err)+' 다시 입력해 주세요.')});
+    run('verifyPin',e.id,pin).then(function(){pins[e.id]=pin;savePins();delete order[e.id];lockOpen=false;render();toast('벙장 모드가 열렸어요')},function(err){pinErr('pin','pin-err','❌ '+errMsg(err)+' 다시 입력해 주세요.')});
   }
   app.addEventListener('click',function(ev){
     var b=ev.target.closest('button');if(!b)return;var d=b.dataset,e=cur();
-    if(d.tab){sel=d.tab;mode='';delP=null;delEv=false;lockOpen=false;pinOpen=false;render();return}
-    if(d.tog!=null){var p=e.people[+d.tog];p.p=!p.p;render();save(e);return}
+    if(d.tab){sel=d.tab;delete order[d.tab];mode='';delP=null;delEv=false;lockOpen=false;pinOpen=false;render();return}
+    if(d.tog!=null){var p=e.people[+d.tog],was=stats(e).done;p.p=!p.p;render();save(e);if(!was&&stats(e).done)setTimeout(function(){toast('🎉 모두 입금 완료! 정산이 끝났어요')},450);return}
     if(d.delp!=null){delP=+d.delp;render();return}
     if(d.delpok!=null){e.people.splice(+d.delpok,1);delP=null;render();save(e);return}
     switch(d.a){
@@ -314,7 +372,7 @@ textarea{min-height:76px;resize:vertical}
       case 'ocr':var fi=document.getElementById('ocr-file');if(fi)fi.click();break;
       case 'ocrapply':var ta=document.getElementById('f-people'),have=names(),add=[];[].forEach.call(document.querySelectorAll('#ocr-out .ocr-item'),function(r){var c=r.querySelector('input[type=checkbox]'),v=r.querySelector('input[type=text]').value.trim();if(c.checked&&v&&have.indexOf(v)<0&&add.indexOf(v)<0)add.push(v)});if(!add.length){toast('넣을 이름을 체크해 주세요',true);break}ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+add.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('ocr-out').innerHTML='<p class="note">'+add.length+'명을 참석자에 넣었어요.</p>';break;
       case 'new':mode='new';render();var t=document.getElementById('f-title');if(t)t.focus();break;
-      case 'edit':mode='edit';render();break;
+      case 'focustotal':var ti=app.querySelector('[data-f=total]');if(ti){ti.scrollIntoView({block:'center'});ti.focus()}break;
       case 'cancel':mode='';render();break;
       case 'acct':copy(e.account,'계좌번호를');break;
       case 'copy':copy(notice(e),'안내문을');break;
@@ -323,18 +381,26 @@ textarea{min-height:76px;resize:vertical}
       case 'unlock':unlock();break;
       case 'pinopen':pinOpen=true;render();break;
       case 'pinclose':pinOpen=false;render();break;
-      case 'pinsave':var np=(document.getElementById('newpin')||{}).value||'';if(!/^\d{4}$/.test(np)){pinErr('newpin','newpin-err','새 비밀번호는 숫자 4자리로 정해 주세요.');break}run('changePin',e.id,pins[e.id],np).then(function(){pins[e.id]=np;pinOpen=false;render();toast('비밀번호를 바꿨어요. 꼭 기억해 두세요.')},function(err){pinErr('newpin','newpin-err','❌ '+errMsg(err))});break;
-      case 'lock':delete pins[e.id];delEv=false;render();break;
+      case 'pinsave':var np=(document.getElementById('newpin')||{}).value||'';if(!/^\d{4}$/.test(np)){pinErr('newpin','newpin-err','새 비밀번호는 숫자 4자리로 정해 주세요.');break}run('changePin',e.id,pins[e.id],np).then(function(){pins[e.id]=np;savePins();pinOpen=false;render();toast('비밀번호를 바꿨어요. 꼭 기억해 두세요.')},function(err){pinErr('newpin','newpin-err','❌ '+errMsg(err))});break;
+      case 'lock':pins={};savePins();order={};delEv=false;pinOpen=false;render();break;
+      case 'showold':showOld=true;render();break;
+      case 'hideold':showOld=false;render();break;
       case 'del':delEv=true;render();break;
       case 'delno':delEv=false;render();break;
       case 'delok':run('deleteEvent',e.id,pins[e.id]).then(function(list){events=list;sel=null;delEv=false;render();toast('삭제했어요')},function(err){toast(errMsg(err),true)});break;
       case 'addp':var i=document.getElementById('newp'),n=i.value.trim();if(!n)return;e.people.push({n:n,a:e.people.length?e.people[e.people.length-1].a:0,p:false});render();save(e);break;
-      case 'even':if(!e.total){toast('먼저 정보 수정에서 총액을 입력해 주세요',true);break}var per=split(e.total,e.people.length);e.people.forEach(function(p){p.a=per});render();save(e);break;
+      case 'even':if(!e.total){toast('먼저 위쪽 총 금액 칸에 총액을 입력해 주세요',true);break}var per=split(e.total,e.people.length);e.people.forEach(function(p){p.a=per});render();save(e);break;
     }
   });
-  document.addEventListener('visibilitychange',function(){if(!document.hidden&&loaded&&!mode&&!saving)load()});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&loaded&&!mode&&!saving&&!typing())load()});
   try{var c=JSON.parse(localStorage.getItem('jeongsan_cache')||'null');if(Array.isArray(c)){events=c;loaded=true;render()}}catch(_){}
-  load();
+  // 벙장 모드 유지: 비밀번호를 이 탭(sessionStorage)에만 기억 → 새로고침·은행 앱 다녀와도 유지, 탭을 닫으면 지워짐
+  function savePins(){try{sessionStorage.setItem('jeongsan_pins',JSON.stringify(pins))}catch(_){}}
+  try{var sp=JSON.parse(sessionStorage.getItem('jeongsan_pins')||'{}');if(sp&&typeof sp==='object')pins=sp}catch(_){}
+  load().then(function(){Object.keys(pins).forEach(function(id){
+    if(!events.some(function(x){return x.id===id})){delete pins[id];savePins();return}
+    run('verifyPin',id,pins[id]).catch(function(err){if(/인터넷/.test(errMsg(err)))return;delete pins[id];savePins();delete order[id];if(!typing())render()});
+  })});
 })();
 </script>
 </body>
