@@ -143,6 +143,10 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
 .sub{align-self:stretch;font-size:13px;font-weight:700;color:var(--accent);margin-top:6px}
 .ring{outline:3px solid #e53935;outline-offset:2px}
 .lock{background:var(--accent-soft);color:var(--fg);border-radius:10px;padding:8px 10px}
+.mk-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.mk-head span{display:flex;gap:4px}
+.mk-head em,.mk-tap em{font-style:normal;border:1px solid #ccc;border-radius:8px;padding:3px 7px;background:#fff;font-size:11px}
+.mk-tap{font-size:11px;color:#555;line-height:1.9}
 .mk-cap{font-weight:700;font-size:12px}
 .mk-save{background:#1F6F54;color:#fff;border-radius:8px;padding:7px 8px;text-align:center;font-weight:700}
 .mk-pk{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#E0F0E8;border:1px solid #1F6F54;border-radius:10px;padding:8px}
@@ -155,6 +159,7 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
   <div class="head"><h1>빠른 정산</h1><div class="actions" style="flex-wrap:nowrap"><button type="button" class="small" id="reset">새로 시작</button><button type="button" class="small" id="help-btn" aria-expanded="false">사용법</button></div></div>
   <section class="card hide" id="help">
     <h2>처음 쓰는 법 (1분)</h2>
+    <p class="gs-t lock" style="text-align:left">지난 정산 내용이 남아 있으면, 먼저 맨 위 <b>새로 시작</b>을 두 번 눌러 비우고 시작해요.</p>
 
     <div class="gs"><div class="gs-h"><span class="gs-n">1</span>당근 모임 글에서 <b>›</b> 누르기</div>
       <div class="mk"><div class="mk-top">‹ 모임 글</div><div class="mk-map"></div>
@@ -199,6 +204,10 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
     <div class="gs"><div class="gs-h"><span class="gs-n">7</span>복사해서 단톡에 붙이기</div>
       <div class="mk"><div class="mk-btn">정산 내용 복사</div><div class="mk-chat">@구삼 → @구 → <b>@구삼</b></div></div>
       <p class="gs-t">붙인 뒤 이름 <b>마지막 글자를 지웠다 다시 쓰면</b> 파란 멘션이 돼요.</p></div>
+
+    <div class="gs"><div class="gs-h"><span class="gs-n">8</span>다음 정산 때는 새로 시작</div>
+      <div class="mk"><div class="mk-head"><b>빠른 정산</b><span><em class="ring">새로 시작</em><em>사용법</em></span></div><div class="mk-tap">한 번 누르면 → <em>한 번 더!</em> → 한 번 더 누르면 비워져요</div></div>
+      <p class="gs-t">맨 위 <b>새로 시작</b>을 <b>두 번</b> 눌러요. 지난 내용이 지워지고 날짜가 오늘로 바뀌어요.<br>저장한 계좌는 그대로 남아요.</p></div>
 
     <details class="gs-more"><summary>버튼 설명 더 보기</summary>
       <ul class="feat">
