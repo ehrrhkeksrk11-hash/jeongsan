@@ -100,6 +100,8 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
 .ph-faces{display:flex;gap:4px;font-size:7px;color:#555}
 .ph-faces span{display:flex;flex-direction:column;align-items:center;gap:2px}
 .ph-faces i{width:16px;height:16px;border-radius:99px;background:#f5c26b}
+.feat{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.feat b{color:var(--fg)}
 </style>
 </head>
 <body>
@@ -138,6 +140,21 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
         <p>마지막으로 <b>“정산 내용 복사”</b>를 눌러 단톡에 붙여 넣어요.</p>
         <p><b>멘션 살리기:</b> 붙여 넣은 <b>@구삼</b>은 처음엔 그냥 글자예요. 이름 <b>마지막 글자(삼)를 지웠다가 다시 쓰면</b> 파란 멘션으로 바뀌어서 그 사람에게 알림이 가요.</p></div>
     </div>
+    <div class="gtext"><b>버튼 한눈에 보기</b>
+      <ul class="feat">
+        <li><b>새로 시작</b>: 두 번 누르면 비워져요. 계좌는 남아요.</li>
+        <li><b>+ 차수 추가 / ✕</b>: 차수를 더하거나 지워요.</li>
+        <li><b>▲▼</b>: 차수 순서를 바꿔요.</li>
+        <li><b>📷 영수증 · 📷 참석자</b>: 그 차수에만 캡처를 더 넣어요.</li>
+        <li><b>○차 명단 그대로</b>: 앞 차수 명단을 그대로 복사해요.</li>
+        <li><b>이 이름으로 바꾸기</b>: 차수 이름을 영수증 가게 이름으로 바꿔요.</li>
+        <li><b>금액 · 명단 칸</b>: 직접 고칠 수 있어요. 명단 맨 위가 주최자예요.</li>
+        <li><b>계좌 검색</b>: 이름만 쳐서 골라요. 처음엔 “번호 은행 이름”으로 저장해요.</li>
+        <li><b>계좌 주인 빼기</b>: 체크하면 돈 받는 사람은 입금 명단에서 빠져요.</li>
+        <li><b>복사 버튼</b>: 정산 내용 전체 · @멘션만 · 계좌번호만 복사해요.</li>
+        <li>같은 가게 결제는 자동으로 합치고, 금액은 1원 단위로 나눠요.</li>
+        <li>하던 내용은 이 폰에 저장돼서 나갔다 와도 그대로예요.</li>
+      </ul></div>
     <button type="button" class="small" id="help-close" style="align-self:flex-start">닫기</button>
   </section>
 
