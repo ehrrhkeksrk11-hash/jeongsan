@@ -140,6 +140,13 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
 .mk-chat s{color:#BF4D2C}
 .mk-chat b{color:#1a73e8}
 .gs-more{border-top:1px dashed var(--line);padding-top:10px}
+.sub{align-self:stretch;font-size:13px;font-weight:700;color:var(--accent);margin-top:6px}
+.ring{outline:3px solid #e53935;outline-offset:2px}
+.mk-cap{font-weight:700;font-size:12px}
+.mk-save{background:#1F6F54;color:#fff;border-radius:8px;padding:7px 8px;text-align:center;font-weight:700}
+.mk-pk{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#E0F0E8;border:1px solid #1F6F54;border-radius:10px;padding:8px}
+.mk-pk span{color:#555;font-size:11px}
+.mk-pk em{font-style:normal;background:#fff;border:1px solid #ccc;border-radius:8px;padding:3px 8px}
 </style>
 </head>
 <body>
@@ -173,8 +180,19 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
       <p class="gs-t">안 뜨면 넘어가도 돼요.</p></div>
 
     <div class="gs"><div class="gs-h"><span class="gs-n">6</span>돈 받을 계좌 고르기</div>
-      <div class="mk"><div class="mk-in">구삼</div><div class="mk-hit"><b>구삼</b> 농협 <span>1234567890</span></div></div>
-      <p class="gs-t">처음 한 번만 “번호 은행 이름”으로 저장해요. 이 폰에만 저장돼요.</p></div>
+      <p class="gs-t">화면을 내려서 <b>③ 돈 받을 계좌</b> 칸으로 가요.</p>
+      <div class="sub">6-1 &nbsp;검색칸 누르기</div>
+      <div class="mk"><div class="mk-cap">③ 돈 받을 계좌</div><div class="mk-in ring">이름·은행으로 검색 (예: 구삼)</div></div>
+      <p class="gs-t">빨간 테두리 칸을 눌러요.</p>
+      <div class="sub">6-2 &nbsp;처음 한 번: 계좌를 한 줄로 쓰기</div>
+      <div class="mk"><div class="mk-in">1234567890 농협 구삼</div><div class="mk-save ring">이 계좌 저장하고 쓰기</div></div>
+      <p class="gs-t"><b>계좌번호 은행 이름</b>을 띄어서 한 줄로 써요. 순서는 상관없어요.<br>아래 뜨는 <b>“이 계좌 저장하고 쓰기”</b>를 누르면 끝이에요.</p>
+      <div class="sub">6-3 &nbsp;다음부터: 이름만 쓰고 고르기</div>
+      <div class="mk"><div class="mk-in">구삼</div><div class="mk-hit ring"><b>구삼</b> 농협 <span>1234567890</span></div></div>
+      <p class="gs-t">이름만 쓰면 저장한 계좌가 떠요. 그걸 누르면 돼요.</p>
+      <div class="sub">6-4 &nbsp;골라졌는지 확인</div>
+      <div class="mk"><div class="mk-pk"><div><b>구삼 · 농협</b><br><span>1234567890</span></div><em class="ring">바꾸기</em></div></div>
+      <p class="gs-t">초록 칸에 뜨면 완료예요. 다른 사람 계좌로 바꾸려면 <b>바꾸기</b>를 눌러요.<br>계좌는 <b>이 폰에만</b> 저장돼요.</p></div>
 
     <div class="gs"><div class="gs-h"><span class="gs-n">7</span>복사해서 단톡에 붙이기</div>
       <div class="mk"><div class="mk-btn">정산 내용 복사</div><div class="mk-chat">@구삼 → @구 → <b>@구삼</b></div></div>
