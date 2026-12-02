@@ -104,7 +104,7 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
 </head>
 <body>
 <div class="wrap">
-  <div class="head"><h1>빠른 정산</h1><button type="button" class="small" id="help-btn" aria-expanded="false">사용법</button></div>
+  <div class="head"><h1>빠른 정산</h1><div class="actions" style="flex-wrap:nowrap"><button type="button" class="small" id="reset">새로 시작</button><button type="button" class="small" id="help-btn" aria-expanded="false">사용법</button></div></div>
   <section class="card hide" id="help">
     <h2>이렇게 캡처해서 넣으세요</h2>
     <div class="gstep">
@@ -187,7 +187,7 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
     <div id="out-warn"></div>
     <pre class="out" id="out"></pre>
     <button type="button" class="primary big" id="copy">정산 내용 복사</button>
-    <div class="actions"><button type="button" class="small" id="copy-at">@멘션만 복사</button><button type="button" class="small" id="copy-acct">계좌번호만 복사</button><button type="button" class="small ghost" id="reset">새로 시작</button></div>
+    <div class="actions"><button type="button" class="small" id="copy-at">@멘션만 복사</button><button type="button" class="small" id="copy-acct">계좌번호만 복사</button></div>
   </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -511,7 +511,7 @@ details summary{font-size:12px;color:var(--muted);cursor:pointer}
   $('copy-at').onclick=function(){calc();if(!lastPayers.length){toast('참석자를 먼저 넣어 주세요');return}copy(ats(lastPayers),'멘션을')};
   $('copy-acct').onclick=function(){if(!picked){toast('계좌를 먼저 골라 주세요');return}copy(picked.no.replace(/\D/g,''),'계좌번호를')};
   $('reset').onclick=function(){
-    if(this.dataset.sure!=='1'){this.dataset.sure='1';this.textContent='한 번 더 누르면 비워요';var b=this;setTimeout(function(){b.dataset.sure='';b.textContent='새로 시작'},3000);return}
+    if(this.dataset.sure!=='1'){this.dataset.sure='1';this.textContent='한 번 더!';var b=this;setTimeout(function(){b.dataset.sure='';b.textContent='새로 시작'},3000);return}
     this.dataset.sure='';this.textContent='새로 시작';rounds=[];spare=[];$('title').value='';$('date').value=today();$('bulk-msg').textContent='비웠어요. 캡처를 다시 넣으세요.';renderRounds();toast('비웠어요 (계좌는 그대로)')};
 
   // ---------- 시작 ----------
